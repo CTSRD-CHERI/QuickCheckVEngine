@@ -63,6 +63,7 @@ import RISCV.RV32_D
 import RISCV.RV32_Zicsr
 import RISCV.RV32_Zifencei
 import RISCV.RV32_Zicond
+import RISCV.RV32_Zicbom
 import RISCV.RV32_Zcheri
 import RISCV.RV64_I
 import RISCV.RV64_M
@@ -87,6 +88,7 @@ rv_pretty instr ixl = case decode 32 instr instList of
                    ++ rv32_zicsr_disass
                    ++ rv32_zifencei_disass
                    ++ rv32_zicond_disass
+                   ++ rv32_zicbom_disass
                    ++ rv32_xcheri_disass
                    ++ rv_c_disass ixl
 
@@ -97,10 +99,10 @@ rv_extract :: Instruction -> ExtractedRegs
 rv_extract instr = case decode 32 instr extractList of
   Nothing -> (False, Nothing, Nothing, Nothing, (\a b c -> instr))
   Just i -> i
-  where extractList = rv32_i_extract ++ rv32_xcheri_extract
+  where extractList = rv32_i_extract ++ rv32_xcheri_extract ++ rv32_zicbom_extract
 
 rv_shrink :: Instruction -> [Instruction]
 rv_shrink instr = case decode 32 instr shrinkList of
   Nothing -> []
   Just i -> i
-  where shrinkList = rv32_i_shrink ++ rv32_xcheri_shrink
+  where shrinkList = rv32_i_shrink ++ rv32_xcheri_shrink ++ rv32_zicbom_shrink
