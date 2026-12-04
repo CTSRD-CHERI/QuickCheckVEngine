@@ -113,6 +113,7 @@ genRandomCHERITest = readParams $ \param -> random $ do
                 , (10, instUniform $ rv32_i srcAddr srcData dest imm longImm fenceOp1 fenceOp2)
                 , (10, instUniform $ rv32_xcheri arch srcAddr srcData imm dest)
                 , (5, instUniform $ rv32_zicsr srcData dest csrAddr uimm5)
+                , (5, instUniform $ rv32_cbom srcAddr)
                 , (20, switchEncodingMode)
                 , (10, csrRWChain csrAddr)
                 , (10, makeShortCap)

@@ -75,6 +75,7 @@ module RISCV.Helpers (
 , prettyR_nors2
 , prettyR4_rm
 , prettyS_F
+, pretty_cbo
 , prettyCR
 , prettyCR_1op
 , prettyCI
@@ -377,6 +378,11 @@ prettyR4_rm instr rs3 rs2 rs1 rm rd =
 
 prettyS_F instr imm rs2 rs1 =
   concat [instr, " ", fpReg rs2, ", ", reg rs1, "(", int imm, ")"]
+
+-- ** Zicbo Instructions
+
+pretty_cbo instr rs1 =
+  concat [instr, " ", "0(", reg rs1, ")"]
 
 -- ** Compressed Instructions
 
