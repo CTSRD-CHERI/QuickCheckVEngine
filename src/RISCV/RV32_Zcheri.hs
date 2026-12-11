@@ -245,7 +245,7 @@ extract_ybndswi :: String -> Integer -> Integer -> Integer -> ExtractedRegs
 extract_ybndswi instr imm rs1 rd = (False, Nothing, Just rs1, Just rd, \x y z -> encode instr imm y z)
 
 rv32_xcheri_extract :: [DecodeBranch ExtractedRegs]
-rv32_xcheri_extract = [ ypermc_raw      --> extract_1op ypermc_raw
+rv32_xcheri_extract = [ ypermr_raw      --> extract_1op ypermr_raw
                       , ytyper_raw      --> extract_1op ytyper_raw
                       , ybaser_raw      --> extract_1op ybaser_raw
                       , ylenr_raw       --> extract_1op ylenr_raw
