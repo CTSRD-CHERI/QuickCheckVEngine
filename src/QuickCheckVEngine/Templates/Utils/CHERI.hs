@@ -42,6 +42,7 @@ module QuickCheckVEngine.Templates.Utils.CHERI (
 , legalCapStore
 , loadRegion
 , switchEncodingMode
+, switchFeatureEnables
 , csrRWChain
 , tagCacheTest
 ) where
@@ -127,6 +128,17 @@ switchEncodingMode :: Template
 switchEncodingMode = random $ do
   mode    <- elements [0, 1]
   return $ inst $ if mode == 1 then ymodeswi else ymodeswy
+
+switchFeatureEnables :: Template
+switchFeatureEnables = random $ do
+  enabled <- elements [True, False]
+  tmp <- src
+  (csr, mask) <- elements [ ("misa", 0x1000000) -- "Y" is bit 24
+                          , ("menvcfg", 0x200) -- "Y" is bit 9
+                          , ("senvcfg", 0x200) -- "Y" is bit 9
+                          ]
+  return $ li32 tmp mask
+           <> (inst $ (if enabled then csrrs else csrrc) 0 (unsafe_csrs_indexFromName csr) tmp)
 
 csrRWChain :: Integer -> Template
 csrRWChain csr = random $ do
