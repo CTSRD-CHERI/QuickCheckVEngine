@@ -73,6 +73,7 @@ module QuickCheckVEngine.Templates.Utils.General (
 , surroundWithMemAccess
   -- * Other helpers
 , csrBitSetOrClear
+, privSwitch
 , prepReg
 , prepReg32
 , prepReg64
@@ -311,6 +312,18 @@ surroundWithMemAccess x = random $ do
                   , slli regAddr regAddr 1
                   , addi regAddr regAddr offset ]
           <> storeOp regAddr regData
+
+privSwitch :: Integer -> Template
+privSwitch tmp = random $ do
+  target <- elements ['M', 'S', 'U']
+  let mstatus = unsafe_csrs_indexFromName "mstatus"
+  if target == 'M' then return (inst ecall)
+  else return $ inst ecall
+             <> li32 tmp 0x1800
+             <> csrc mstatus tmp
+             <> li32 tmp (if target == 'S' then 0x800 else 0x000)
+             <> csrs mstatus tmp
+             <> inst mret
 
 -- * Other helpers
 --------------------------------------------------------------------------------

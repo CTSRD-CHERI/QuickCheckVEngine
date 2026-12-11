@@ -116,6 +116,7 @@ genRandomCHERITest = readParams $ \param -> random $ do
                 , (5, instUniform $ rv32_cbom srcAddr)
                 , (20, switchEncodingMode)
                 , (20, switchFeatureEnables)
+                , (10, privSwitch tmpReg)
                 , (10, csrRWChain csrAddr)
                 , (10, makeShortCap)
                 , (5, clearASR tmpReg tmpReg2)
