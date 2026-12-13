@@ -90,6 +90,14 @@ module RISCV.RV32_Zcheri (
 , lr_y
 , sc_y
 , amoswap_y
+, ysh1add
+, ysh2add
+, ysh3add
+, ysh4add
+, ysh1adduw
+, ysh2adduw
+, ysh3adduw
+, ysh4adduw
 -- * RISC-V CHERI, others
 , rv32_xcheri_disass
 , rv32_xcheri_extract
@@ -100,6 +108,7 @@ module RISCV.RV32_Zcheri (
 , rv32_xcheri_misc
 , rv32_xcheri_mem
 , rv32_a_xcheri
+, rv32_zba_xcheri
 , rv32_xcheri_control
 ) where
 
@@ -194,6 +203,25 @@ sc_y rd rs1 rs2 aq rl      = encode sc_y_raw                    aq    rl    rs2 
 amoswap_y_raw              =                             "00001 aq[0] rl[0] rs2[4:0] rs1[4:0] 011 rd[4:0] 1111011"
 amoswap_y rd rs1 rs2 aq rl = encode amoswap_y_raw               aq    rl    rs2      rs1          rd
 
+-- | Zba new CHERI instructions
+ysh1add_raw             =                      "0000101 rs2[4:0] rs1[4:0] 000 rd[4:0] 1111011"
+ysh1add rd rs1 rs2      = encode ysh1add_raw            rs2      rs1          rd
+ysh2add_raw             =                      "0001101 rs2[4:0] rs1[4:0] 000 rd[4:0] 1111011"
+ysh2add rd rs1 rs2      = encode ysh2add_raw            rs2      rs1          rd
+ysh3add_raw             =                      "0010101 rs2[4:0] rs1[4:0] 000 rd[4:0] 1111011"
+ysh3add rd rs1 rs2      = encode ysh3add_raw            rs2      rs1          rd
+ysh4add_raw             =                      "0011101 rs2[4:0] rs1[4:0] 000 rd[4:0] 1111011"
+ysh4add rd rs1 rs2      = encode ysh4add_raw            rs2      rs1          rd
+ysh1adduw_raw           =                      "0100101 rs2[4:0] rs1[4:0] 000 rd[4:0] 1111011"
+ysh1adduw rd rs1 rs2    = encode ysh1adduw_raw          rs2      rs1          rd
+ysh2adduw_raw           =                      "0101101 rs2[4:0] rs1[4:0] 000 rd[4:0] 1111011"
+ysh2adduw rd rs1 rs2    = encode ysh2adduw_raw          rs2      rs1          rd
+ysh3adduw_raw           =                      "0110101 rs2[4:0] rs1[4:0] 000 rd[4:0] 1111011"
+ysh3adduw rd rs1 rs2    = encode ysh3adduw_raw          rs2      rs1          rd
+ysh4adduw_raw           =                      "0111101 rs2[4:0] rs1[4:0] 000 rd[4:0] 1111011"
+ysh4adduw rd rs1 rs2    = encode ysh4adduw_raw          rs2      rs1          rd
+
+
 -- | Pretty-print a 2 sources instruction
 pretty_2src instr src2 src1 = concat [instr, " ", reg src1, ", ", reg src2]
 
@@ -236,7 +264,16 @@ rv32_xcheri_disass = [ ypermr_raw     --> prettyR_2op "ypermr"
                      , lr_h_raw       --> prettyR_A_1op "lr.h"
                      , sc_h_raw       --> prettyR_A "sc.h"
                      , lr_y_raw       --> prettyR_A_1op "lr.c"
-                     , sc_y_raw       --> prettyR_A "sc.c" ]
+                     , sc_y_raw       --> prettyR_A "sc.c"
+                     , ysh1add_raw    --> prettyR "ysh1add"
+                     , ysh2add_raw    --> prettyR "ysh2add"
+                     , ysh3add_raw    --> prettyR "ysh3add"
+                     , ysh4add_raw    --> prettyR "ysh4add"
+                     , ysh1adduw_raw  --> prettyR "ysh1add.uw"
+                     , ysh2adduw_raw  --> prettyR "ysh2add.uw"
+                     , ysh3adduw_raw  --> prettyR "ysh3add.uw"
+                     , ysh4adduw_raw  --> prettyR "ysh4add.uw"
+                     ]
 
 extract_ymv :: Integer -> Integer -> ExtractedRegs
 extract_ymv rs1 rd = (True, Nothing, Just rs1, Just rd, \x y z -> encode ymv_raw y z)
@@ -269,6 +306,14 @@ rv32_xcheri_extract = [ ypermr_raw      --> extract_1op ypermr_raw
                       , ymodew_raw      --> extract_2op ymodew_raw
                       , sy_raw          --> extract_nodst sy_raw
                       , ly_raw          --> extract_imm ly_raw
+                      , ysh1add_raw     --> extract_2op ysh1add_raw
+                      , ysh2add_raw     --> extract_2op ysh2add_raw
+                      , ysh3add_raw     --> extract_2op ysh3add_raw
+                      , ysh4add_raw     --> extract_2op ysh4add_raw
+                      , ysh1adduw_raw     --> extract_2op ysh1adduw_raw
+                      , ysh2adduw_raw     --> extract_2op ysh2adduw_raw
+                      , ysh3adduw_raw     --> extract_2op ysh3adduw_raw
+                      , ysh4adduw_raw     --> extract_2op ysh4adduw_raw
                       ]
 
 shrink_ypermr :: Integer -> Integer -> [Instruction]
@@ -315,6 +360,9 @@ noshrink_cap cs1 cd = []
 shrink_capint :: Integer -> Integer -> Integer -> [Instruction]
 shrink_capint rs cs cd = shrink_cap cs cd
 
+shrink_intcap :: Integer -> Integer -> Integer -> [Instruction]
+shrink_intcap cs rs cd = shrink_cap cs cd
+
 shrink_capimm :: Integer -> Integer -> Integer -> [Instruction]
 shrink_capimm imm cs cd = shrink_cap cs cd ++ [addi cd 0 imm, addi cd cs imm]
 
@@ -351,6 +399,14 @@ rv32_xcheri_shrink = [ ypermr_raw       --> shrink_ypermr
                      , ymodew_raw       --> shrink_capcap
 --                   , sy_raw           --> noshrink
 --                   , ly_raw           --> noshrink
+                     , ysh1add_raw      --> shrink_intcap
+                     , ysh2add_raw      --> shrink_intcap
+                     , ysh3add_raw      --> shrink_intcap
+                     , ysh4add_raw      --> shrink_intcap
+                     , ysh1adduw_raw    --> shrink_intcap
+                     , ysh2adduw_raw    --> shrink_intcap
+                     , ysh3adduw_raw    --> shrink_intcap
+                     , ysh4adduw_raw    --> shrink_intcap
                      ]
 
 -- | List of cheri inspection instructions
@@ -412,6 +468,18 @@ rv32_a_xcheri      srcAddr srcData dest aq rl =
   , sc_h dest srcAddr srcData aq rl
   , lr_y dest srcAddr aq rl
   , sc_y dest srcAddr srcData aq rl
+  ]
+
+rv32_zba_xcheri :: Integer -> Integer -> Integer -> [Instruction]
+rv32_zba_xcheri src1 src2 dest =
+  [ ysh1add   dest src1 src2
+  , ysh2add   dest src1 src2
+  , ysh3add   dest src1 src2
+  , ysh4add   dest src1 src2
+  , ysh1adduw dest src1 src2
+  , ysh2adduw dest src1 src2
+  , ysh3adduw dest src1 src2
+  , ysh4adduw dest src1 src2
   ]
 
 -- | List of cheri instructions
